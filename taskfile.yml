@@ -3,7 +3,7 @@ version: "3"
 tasks:
   build:
     cmds:
-      - docker build backend -t ghcr.io/sandbox-pokhara/journal
+      - docker build . -f backend/Dockerfile -t ghcr.io/sandbox-pokhara/journal
 
   publish:
     cmds:

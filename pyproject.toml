@@ -1,3 +1,33 @@
+[project]
+name = "journal"
+version = "0.1.0"
+description = "A Django app to keep track of attendance, absences, holidays with Discord bot and Superset integration."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "discord.py==2.*",
+    "django-stubs-ext",
+    "Django==5.*",
+    "djangoql",
+    "gunicorn",
+    "httpx",
+    "psycopg2-binary==2.*",
+    "pydantic-settings==2.*",
+    "pydantic==2.*",
+    "pytz",
+    "whitenoise==6.*",
+]
+
+[dependency-groups]
+dev = [
+    "django-types",
+    "pre-commit",
+]
+
+[tool.uv]
+package = false
+
 [tool.ruff]
 src = ["./backend"]
 exclude = ["./backend/**/migrations/"]

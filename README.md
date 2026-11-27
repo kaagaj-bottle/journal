@@ -20,6 +20,16 @@ Run the following command to build and start the containers:
 docker-compose up --build -d
 ```
 
+## Local Development
+
+Dependencies are managed with [uv](https://docs.astral.sh/uv/):
+```
+uv sync                      # create .venv and install dependencies
+uv run pre-commit install    # install git hooks
+cd backend && uv run python manage.py runserver
+```
+Add or remove dependencies with `uv add <pkg>` / `uv remove <pkg>` (use `--dev` for dev-only tools).
+
 ## License
 
 This project is licensed under the terms of the MIT license.
