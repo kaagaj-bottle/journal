@@ -1,14 +1,25 @@
 version: "3"
 
+# Pass per fork/deployment, e.g.:
+#   task build IMAGE=ghcr.io/myorg/journal
+#   task deploy SSH_TARGET=ubuntu@1.2.3.4 IMAGE=ghcr.io/myorg/journal
+# or export IMAGE / SSH_TARGET in your shell.
+
 tasks:
   build:
+    requires:
+      vars: [IMAGE]
     cmds:
-      - docker build . -f backend/Dockerfile -t ghcr.io/sandbox-pokhara/journal
+      - docker build . -f backend/Dockerfile -t {{.IMAGE}}
 
   publish:
+    requires:
+      vars: [IMAGE]
     cmds:
-      - docker image push ghcr.io/sandbox-pokhara/journal
+      - docker image push {{.IMAGE}}
 
   deploy:
+    requires:
+      vars: [SSH_TARGET, IMAGE]
     cmds:
-      - ssh ubuntu@51.178.66.98 -t "docker stack deploy -c journal/docker-compose.yml --with-registry-auth journal --detach=false"
+      - ssh {{.SSH_TARGET}} -t "IMAGE={{.IMAGE}} docker stack deploy -c journal/docker-compose.yml --with-registry-auth journal --detach=false"

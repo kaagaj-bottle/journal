@@ -16,7 +16,7 @@ services:
       timeout: 5s
 
   backend:
-    image: ghcr.io/sandbox-pokhara/journal
+    image: ${IMAGE:?IMAGE is required}
     restart: unless-stopped
     ports:
       - "8000:8000"
@@ -26,7 +26,7 @@ services:
       - postgres
 
   discord_bot:
-    image: ghcr.io/sandbox-pokhara/journal
+    image: ${IMAGE:?IMAGE is required}
     restart: unless-stopped
     env_file:
       - ./discord_bot/.env
