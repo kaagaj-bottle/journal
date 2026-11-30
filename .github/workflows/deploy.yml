@@ -25,6 +25,7 @@ jobs:
           SSH_TARGET: ${{ secrets.SSH_TARGET }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
@@ -33,9 +34,9 @@ jobs:
             printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           else
             echo "::warning::SSH_KNOWN_HOSTS not set; trusting host key from ssh-keyscan"
-            ssh-keyscan -H "${SSH_TARGET#*@}" > ~/.ssh/known_hosts
+            ssh-keyscan -p "$SSH_PORT" -H "${SSH_TARGET#*@}" > ~/.ssh/known_hosts
           fi
-          printf 'Host *\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n' > ~/.ssh/config
+          printf 'Host *\n  Port %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n' "$SSH_PORT" > ~/.ssh/config
 
       - name: Deploy
         env:

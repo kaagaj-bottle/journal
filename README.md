@@ -19,7 +19,7 @@ Run the following command to build and start the containers:
 ```
 docker compose up --build -d
 ```
-The database runs in its own `postgres` container and its data is kept in the `postgres_data` Docker volume.
+The app is then available at http://127.0.0.1:8010 (set `HOST_PORT` in `.env` to change it). The database runs in its own `postgres` container and its data is kept in the `postgres_data` Docker volume.
 
 ## Deploying to a VPS
 
@@ -30,7 +30,9 @@ One-time setup:
 2. In the GitHub repo, add these Actions secrets:
    - `SSH_TARGET`: e.g. `ubuntu@1.2.3.4`
    - `SSH_PRIVATE_KEY`: a private key whose public key is in the server's `~/.ssh/authorized_keys`
-   - `SSH_KNOWN_HOSTS`: output of `ssh-keyscan <server-ip>`
+   - `SSH_PORT`: the server's SSH port (optional, defaults to 22)
+   - `SSH_KNOWN_HOSTS`: output of `ssh-keyscan -p <ssh-port> <server-ip>`
+3. The app listens on `127.0.0.1:8010` on the server only; expose it through a reverse proxy (e.g. an nginx `proxy_pass http://127.0.0.1:8010;` site).
 
 To deploy by hand from your machine: `task deploy SSH_TARGET=ubuntu@1.2.3.4` or `scripts/deploy.sh ubuntu@1.2.3.4`.
 
