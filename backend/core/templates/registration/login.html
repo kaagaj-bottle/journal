@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% block title %}Journal · Log in{% endblock %}
+{% block content %}
+<div class="login">
+  <h1>Journal</h1>
+  <p class="muted">Log in to see your summary.</p>
+  <div class="card">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.errors %}<p class="error">Wrong username or password.</p>{% endif %}
+      <label for="id_username">Username</label>
+      <input id="id_username" name="username" autocomplete="username" autofocus required value="{{ form.username.value|default:'' }}">
+      <label for="id_password">Password</label>
+      <input id="id_password" type="password" name="password" autocomplete="current-password" required>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit">Log in</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

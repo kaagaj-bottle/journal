@@ -1,60 +1,22 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Journal · Summary</title>
-  <style>
-    :root {
-      color-scheme: light dark;
-      --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #677086;
-      --line: #e3e6ec; --accent: #3b5bdb; --good: #2b8a3e; --warn: #c2410c;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #14161b; --card: #1c1f26; --text: #e6e8ee; --muted: #9aa2b4;
-        --line: #2c313b; --accent: #7c93f5; --good: #51cf66; --warn: #ff922b;
-      }
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; background: var(--bg); color: var(--text);
-      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-    }
-    main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 48px; }
-    header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
-    h1 { font-size: 24px; margin: 0; }
-    h2 { font-size: 16px; margin: 32px 0 12px; }
-    a { color: var(--accent); }
-    .muted { color: var(--muted); }
-    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 24px; }
-    .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-    .tile .label { color: var(--muted); font-size: 13px; }
-    .tile .value { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .tile .sub { color: var(--muted); font-size: 13px; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
-    th { color: var(--muted); font-weight: 500; font-size: 13px; }
-    tr:last-child td { border-bottom: 0; }
-    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-    .good { color: var(--good); }
-    .warn { color: var(--warn); font-weight: 600; }
-    .empty { padding: 16px; color: var(--muted); }
-  </style>
-</head>
-<body>
-<main>
+{% extends "core/base.html" %}
+{% block title %}Journal · Summary{% endblock %}
+{% block content %}
   <header>
-    <h1>Journal summary</h1>
-    <span class="muted">{{ today|date:"l, j F Y" }} · <a href="/admin/">Admin</a></span>
+    <h1>{% if is_staff_view %}Journal summary{% else %}My summary{% endif %}</h1>
+    <span class="muted nav">
+      {{ today|date:"l, j F Y" }} · {{ user.username }}
+      {% if user.is_staff %}· <a href="/admin/">Admin</a>{% endif %}
+      · <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn" type="submit">Log out</button></form>
+    </span>
   </header>
 
   <section class="tiles">
+    {% if is_staff_view %}
     <div class="tile">
       <div class="label">Active users</div>
       <div class="value">{{ totals.users }}</div>
     </div>
+    {% endif %}
     <div class="tile">
       <div class="label">Check-ins</div>
       <div class="value">{{ totals.check_ins }}</div>
@@ -76,7 +38,7 @@
     </div>
   </section>
 
-  <h2>Per user</h2>
+  <h2>{% if is_staff_view %}Per user{% else %}My activity{% endif %}</h2>
   <div class="card">
     {% if rows %}
     <table>
@@ -87,9 +49,6 @@
           <th>Today</th>
           <th class="num">Check-ins</th>
           <th class="num">Journals</th>
-          <th class="num">Paid absence days</th>
-          <th class="num">Unpaid absence days</th>
-          <th class="num">Days to cover</th>
         </tr>
       </thead>
       <tbody>
@@ -100,15 +59,12 @@
           <td>{% if r.checked_in_today %}<span class="good">Checked in</span>{% else %}<span class="muted">—</span>{% endif %}</td>
           <td class="num">{{ r.check_ins }}</td>
           <td class="num">{{ r.journals }}</td>
-          <td class="num">{{ r.paid_absences }}</td>
-          <td class="num">{{ r.unpaid_absences }}</td>
-          <td class="num{% if r.days_to_cover > 0 %} warn{% endif %}">{{ r.days_to_cover }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
     {% else %}
-    <div class="empty">No active users.</div>
+    <div class="empty">No data.</div>
     {% endif %}
   </div>
 
@@ -131,6 +87,4 @@
     <div class="empty">No upcoming holidays.</div>
     {% endif %}
   </div>
-</main>
-</body>
-</html>
+{% endblock %}
