@@ -1,13 +1,10 @@
 import discord
+from asgiref.sync import sync_to_async
 from django.contrib.auth.models import User
-from django.db.models import Sum
-from django.utils import timezone
-from django.utils.timezone import localdate
 
-from core.models import Absence, CheckIn, Holiday
+from core.attendance import get_days_to_cover
+from core.models import Absence
 from discord_bot.commands.holidays import get_upcoming_holidays_text
-from discord_bot.utils import count_working_days
-from project.env import ENV
 
 
 async def summary(user: User, message: discord.Message):
@@ -16,24 +13,7 @@ async def summary(user: User, message: discord.Message):
     # attendence table
     table: list[str] = []
     async for u in User.objects.filter(is_active=True):
-        joined = localdate(u.date_joined)
-        today = localdate(timezone.now())
-        total_days = count_working_days(joined, today)
-        # holidays falling on a weekly day off are already excluded above
-        holidays_count = len(
-            [
-                d
-                async for d in Holiday.objects.filter(
-                    date__gte=joined, date__lte=today
-                ).values_list("date", flat=True)
-                if d.weekday() not in ENV.weekly_off_days
-            ]
-        )
-        check_ins = await CheckIn.objects.filter(user=u).acount()
-        absences = (
-            await Absence.objects.filter(user=u, is_paid=True).aaggregate(Sum("days"))
-        )["days__sum"] or 0
-        days_to_cover = total_days - holidays_count - check_ins - absences
+        days_to_cover = await sync_to_async(get_days_to_cover)(u)
         day = "day" if days_to_cover == 1 else "days"
         table.append(f"{u.username} has {days_to_cover} {day} to cover.")
     table_str = "\n".join(table)

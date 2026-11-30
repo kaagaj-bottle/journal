@@ -1,9 +1,7 @@
 import re
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
 from django.utils import timezone
-
-from project.env import ENV
 
 
 def get_date_from_message(message: str):
@@ -28,13 +26,3 @@ def get_date_from_message(message: str):
 
     # Default to today if no valid date is found
     return today
-
-
-def count_working_days(start: date, end: date) -> int:
-    """Days from start to end (inclusive) that are not weekly days off."""
-    off_days = ENV.weekly_off_days
-    return sum(
-        1
-        for i in range((end - start).days + 1)
-        if (start + timedelta(days=i)).weekday() not in off_days
-    )
