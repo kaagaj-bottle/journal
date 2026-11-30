@@ -1,38 +1,50 @@
+# All services read one .env file next to this compose file
+# (copy backend/sample.env to .env and fill it in).
+# POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD from it are used both to
+# create the database container and by the app to connect to it.
+
+x-app: &app
+  image: ${IMAGE:-journal:latest}
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  restart: unless-stopped
+  env_file:
+    - .env
+  environment:
+    # Always use the postgres container below, whatever .env says
+    # (.env may say localhost for running the app outside Docker).
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: 5432
+
 services:
   postgres:
-    image: postgres:13-alpine
+    image: postgres:17-alpine
     restart: unless-stopped
-    environment:
-      - POSTGRES_DB=journal
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
+    env_file:
+      - .env
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "journal"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
       retries: 5
       start_period: 30s
       timeout: 5s
 
   backend:
-    image: ${IMAGE:?IMAGE is required}
-    restart: unless-stopped
+    <<: *app
     ports:
       - "8000:8000"
-    env_file:
-      - ./backend/.env
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   discord_bot:
-    image: ${IMAGE:?IMAGE is required}
-    restart: unless-stopped
-    env_file:
-      - ./discord_bot/.env
+    <<: *app
+    command: python -m discord_bot
     depends_on:
       - backend
-    command: python -m discord_bot
 
 volumes:
   postgres_data:

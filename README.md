@@ -12,13 +12,27 @@ cd journal
 ```
 
 ### Setup the .env file
-Create a `.env` file inside the backend and discord_bot directories according to the provided `sample.env` file.
+Copy `backend/sample.env` to `.env` in the repository root and fill it in. All containers (backend, Discord bot and the Postgres database) read this one file; `POSTGRES_HOST` is always set to the database container, so you can leave it as `localhost`.
 
 ### Build and run the containers
 Run the following command to build and start the containers:
 ```
-docker-compose up --build -d
+docker compose up --build -d
 ```
+The database runs in its own `postgres` container and its data is kept in the `postgres_data` Docker volume.
+
+## Deploying to a VPS
+
+Every push to `master` deploys automatically via `.github/workflows/deploy.yml`, which runs `scripts/deploy.sh`. The script copies the code to `~/journal/src` on the server and runs `docker compose up -d --build` there.
+
+One-time setup:
+1. On the VPS: install Docker, then create `~/journal/.env` (same format as above).
+2. In the GitHub repo, add these Actions secrets:
+   - `SSH_TARGET`: e.g. `ubuntu@1.2.3.4`
+   - `SSH_PRIVATE_KEY`: a private key whose public key is in the server's `~/.ssh/authorized_keys`
+   - `SSH_KNOWN_HOSTS`: output of `ssh-keyscan <server-ip>`
+
+To deploy by hand from your machine: `task deploy SSH_TARGET=ubuntu@1.2.3.4` or `scripts/deploy.sh ubuntu@1.2.3.4`.
 
 ## Local Development
 

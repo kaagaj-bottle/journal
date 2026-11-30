@@ -1,25 +1,19 @@
 version: "3"
 
-# Pass per fork/deployment, e.g.:
-#   task build IMAGE=ghcr.io/myorg/journal
-#   task deploy SSH_TARGET=ubuntu@1.2.3.4 IMAGE=ghcr.io/myorg/journal
-# or export IMAGE / SSH_TARGET in your shell.
-
 tasks:
-  build:
-    requires:
-      vars: [IMAGE]
+  up:
+    desc: Build and run everything locally with Docker Compose (needs ./.env)
     cmds:
-      - docker build . -f backend/Dockerfile -t {{.IMAGE}}
+      - docker compose up -d --build
 
-  publish:
-    requires:
-      vars: [IMAGE]
+  down:
+    desc: Stop the local containers (database volume is kept)
     cmds:
-      - docker image push {{.IMAGE}}
+      - docker compose down
 
   deploy:
+    desc: Deploy the current commit to a VPS, e.g. task deploy SSH_TARGET=ubuntu@1.2.3.4
     requires:
-      vars: [SSH_TARGET, IMAGE]
+      vars: [SSH_TARGET]
     cmds:
-      - ssh {{.SSH_TARGET}} -t "IMAGE={{.IMAGE}} docker stack deploy -c journal/docker-compose.yml --with-registry-auth journal --detach=false"
+      - scripts/deploy.sh {{.SSH_TARGET}}
