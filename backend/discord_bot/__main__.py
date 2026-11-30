@@ -18,7 +18,10 @@ from django.contrib.auth.models import User  # noqa: E402
 from core.models import Absence, CheckIn, Holiday, Journal, Message  # noqa: E402
 from discord_bot.commands.absences import create_absence  # noqa: E402
 from discord_bot.commands.check_ins import create_check_in  # noqa: E402
-from discord_bot.commands.holidays import create_holiday  # noqa: E402
+from discord_bot.commands.holidays import (  # noqa: E402
+    create_holiday,
+    list_upcoming_holidays,
+)
 from discord_bot.commands.journals import create_journal  # noqa: E402
 from discord_bot.commands.summary import summary  # noqa: E402
 
@@ -156,6 +159,8 @@ class MyClient(discord.Client):
 
             # handle holidays
             if message.channel.id == ENV.HOLIDAY_DISCORD_CHANNEL_ID:
+                if message.content.strip().lower() == "upcoming":
+                    return await list_upcoming_holidays(message)
                 return await create_holiday(user, message)
 
             if message.channel.id == ENV.SUMMARY_DISCORD_CHANNEL_ID:

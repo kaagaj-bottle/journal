@@ -2,9 +2,10 @@ import discord
 from django.contrib.auth.models import User
 from django.db.models import Sum
 from django.utils import timezone
-from django.utils.timezone import localdate, timedelta
+from django.utils.timezone import localdate
 
 from core.models import Absence, CheckIn, Holiday
+from discord_bot.commands.holidays import get_upcoming_holidays_text
 
 
 async def summary(user: User, message: discord.Message):
@@ -29,21 +30,7 @@ async def summary(user: User, message: discord.Message):
     output += f"**Attendance:**\n{table_str}\n\n"
 
     # upcoming holiday
-    today = timezone.localtime(timezone.now()).date()
-
-    holidays = Holiday.objects.filter(
-        date__gte=today, date__lt=today + timedelta(days=30)
-    ).order_by("date")
-    if not await holidays.aexists():
-        content = "No results."
-    else:
-        content = "\n".join(
-            [
-                f"{h.date} ({h.date.strftime('%a')}): {h.description}"
-                async for h in holidays
-            ]
-        )
-
+    content = await get_upcoming_holidays_text(days=30)
     output += f"**Upcoming holidays:**\n{content}\n\n"
 
     # list absence

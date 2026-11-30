@@ -1,9 +1,35 @@
+from datetime import timedelta
+
 import discord
 import httpx
 from django.contrib.auth.models import User
+from django.utils import timezone
 
 from core.models import Holiday, Message, Webhook
 from discord_bot.utils import get_date_from_message
+
+
+async def get_upcoming_holidays_text(days: int | None = None) -> str:
+    """Holidays from today onwards, one per line; limited to `days` if given."""
+    today = timezone.localdate()
+    holidays = Holiday.objects.filter(date__gte=today).order_by("date")
+    if days is not None:
+        holidays = holidays.filter(date__lt=today + timedelta(days=days))
+
+    lines = [
+        f"{h.date} ({h.date.strftime('%a')}): {h.description}" async for h in holidays
+    ]
+    return "\n".join(lines) if lines else "No results."
+
+
+async def list_upcoming_holidays(message: discord.Message):
+    await message.channel.send(
+        embed=discord.Embed(
+            title="📅 Upcoming holidays",
+            description=await get_upcoming_holidays_text(),
+            color=discord.Color.green(),
+        )
+    )
 
 
 async def create_holiday(user: User, message: discord.Message):
