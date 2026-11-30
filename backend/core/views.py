@@ -21,27 +21,28 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         check_in_count=Count("checkin", distinct=True),
         journal_count=Count("journal", distinct=True),
     )
-    absence_days = {
-        row["user"]: row
-        for row in Absence.objects.values("user").annotate(
-            paid=Sum("days", filter=Q(is_paid=True)),
-            unpaid=Sum("days", filter=Q(is_paid=False)),
-        )
-    }
+    paid_days: dict[int, int] = {}
+    unpaid_days: dict[int, int] = {}
+    for user_id, paid, unpaid in Absence.objects.values_list("user").annotate(
+        paid=Sum("days", filter=Q(is_paid=True)),
+        unpaid=Sum("days", filter=Q(is_paid=False)),
+    ):
+        paid_days[user_id] = paid or 0
+        unpaid_days[user_id] = unpaid or 0
     checked_in_today = set(
         CheckIn.objects.filter(date_created__date=today).values_list(
             "user_id", flat=True
         )
     )
 
-    rows = [
+    rows: list[dict[str, object]] = [
         {
             "name": names.get(u.pk, u.username),
             "username": u.username,
             "check_ins": u.check_in_count,  # type: ignore[attr-defined]
             "journals": u.journal_count,  # type: ignore[attr-defined]
-            "paid_absences": absence_days.get(u.pk, {}).get("paid") or 0,
-            "unpaid_absences": absence_days.get(u.pk, {}).get("unpaid") or 0,
+            "paid_absences": paid_days.get(u.pk, 0),
+            "unpaid_absences": unpaid_days.get(u.pk, 0),
             "days_to_cover": get_days_to_cover(u),
             "checked_in_today": u.pk in checked_in_today,
         }
