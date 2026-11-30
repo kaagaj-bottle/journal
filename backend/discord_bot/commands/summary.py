@@ -6,6 +6,8 @@ from django.utils.timezone import localdate
 
 from core.models import Absence, CheckIn, Holiday
 from discord_bot.commands.holidays import get_upcoming_holidays_text
+from discord_bot.utils import count_working_days
+from project.env import ENV
 
 
 async def summary(user: User, message: discord.Message):
@@ -14,11 +16,19 @@ async def summary(user: User, message: discord.Message):
     # attendence table
     table: list[str] = []
     async for u in User.objects.filter(is_active=True):
-        total_days = (localdate(timezone.now()) - localdate(u.date_joined)).days + 1
-        holidays_count = await Holiday.objects.filter(
-            date__gte=localdate(u.date_joined),
-            date__lte=localdate(timezone.now()),
-        ).acount()
+        joined = localdate(u.date_joined)
+        today = localdate(timezone.now())
+        total_days = count_working_days(joined, today)
+        # holidays falling on a weekly day off are already excluded above
+        holidays_count = len(
+            [
+                d
+                async for d in Holiday.objects.filter(
+                    date__gte=joined, date__lte=today
+                ).values_list("date", flat=True)
+                if d.weekday() not in ENV.weekly_off_days
+            ]
+        )
         check_ins = await CheckIn.objects.filter(user=u).acount()
         absences = (
             await Absence.objects.filter(user=u, is_paid=True).aaggregate(Sum("days"))
