@@ -15,7 +15,7 @@ from .models import (
 
 @admin.register(UserDetail)
 class UserDetailAdmin(DjangoQLSearchMixin, admin.ModelAdmin[UserDetail]):
-    list_display = ("id", "user", "timezone")
+    list_display = ("id", "user", "name", "timezone")
     autocomplete_fields = ("user",)
 
 

@@ -15,6 +15,7 @@ class UserDetail(models.Model):
     user = models.OneToOneField(
         User, on_delete=models.CASCADE, related_name="user_detail"
     )
+    name = models.CharField(max_length=255, default="", blank=True)
     timezone = models.CharField(
         max_length=50, choices=TIMEZONE_CHOICES, default="Asia/Kathmandu"
     )

@@ -130,15 +130,9 @@ class MyClient(discord.Client):
             if message.author == self.user:
                 return
 
-            # parse nickname
-            if isinstance(message.author, discord.Member):
-                nickname: str = message.author.nick or message.author.name
-            else:
-                nickname: str = message.author.name
-
-            # check if user exists
+            # check if user exists (matched exactly on discord username)
             try:
-                user = await User.objects.aget(username=nickname)
+                user = await User.objects.aget(username=message.author.name)
             except User.DoesNotExist:
                 return await message.channel.send(
                     embed=discord.Embed(
