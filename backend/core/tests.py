@@ -194,3 +194,41 @@ class AbsencePageTests(TestCase):
         r = self.client.get(reverse("dashboard"))
         self.assertContains(r, url)
         self.assertNotContains(r, reverse("absences", args=[self.boss.pk]))
+
+
+class PasswordChangeTests(TestCase):
+    def setUp(self):
+        self.alice = User.objects.create_user("alice", password="old-pass-123")
+        self.client.force_login(self.alice)
+
+    def test_nav_links_to_password_change(self):
+        r = self.client.get(reverse("dashboard"))
+        self.assertContains(r, reverse("password_change"))
+
+    def test_changes_password_and_stays_logged_in(self):
+        r = self.client.post(
+            reverse("password_change"),
+            {
+                "old_password": "old-pass-123",
+                "new_password1": "brand-new-pass-456",
+                "new_password2": "brand-new-pass-456",
+            },
+        )
+        self.assertRedirects(r, reverse("password_change_done"))
+        self.alice.refresh_from_db()
+        self.assertTrue(self.alice.check_password("brand-new-pass-456"))
+        self.assertEqual(self.client.get(reverse("dashboard")).status_code, 200)
+
+    def test_wrong_old_password_is_rejected(self):
+        r = self.client.post(
+            reverse("password_change"),
+            {
+                "old_password": "nope",
+                "new_password1": "brand-new-pass-456",
+                "new_password2": "brand-new-pass-456",
+            },
+        )
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'class="error"')
+        self.alice.refresh_from_db()
+        self.assertTrue(self.alice.check_password("old-pass-123"))
