@@ -1,8 +1,12 @@
-<span class="muted nav">
-  <a href="{% url 'dashboard' %}"{% if active == "dashboard" %} aria-current="page"{% endif %}>Summary</a>
-  · <a href="{% url 'journal' %}"{% if active == "journal" %} aria-current="page"{% endif %}>My journal</a>
-  · {{ user.username }}
-  · <a href="{% url 'password_change' %}"{% if active == "password" %} aria-current="page"{% endif %}>password</a>
-  {% if user.is_staff %}· <a href="/admin/">Admin</a>{% endif %}
-  · <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn" type="submit">Log out</button></form>
-</span>
+<nav class="nav" aria-label="main">
+  <span class="nav-pages">
+    <a href="{% url 'dashboard' %}"{% if active == "dashboard" %} aria-current="page"{% endif %}>Summary</a>
+    <a href="{% url 'journal' %}"{% if active == "journal" %} aria-current="page"{% endif %}>My journal</a>
+  </span>
+  <span class="nav-account">
+    <span class="nav-user" title="logged in as {{ user.username }}">{{ user.username }}</span>
+    <a href="{% url 'password_change' %}"{% if active == "password" %} aria-current="page"{% endif %}>Password</a>
+    {% if user.is_staff %}<a href="/admin/">Admin</a>{% endif %}
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn" type="submit">Log out</button></form>
+  </span>
+</nav>

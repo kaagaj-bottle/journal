@@ -31,7 +31,7 @@
     .ugc, input, textarea { text-transform: none; }
     select, button { text-transform: inherit; }
     main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 48px; }
-    header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
     h1 { font-size: 24px; margin: 0; }
     h2 { font-size: 16px; margin: 32px 0 12px; }
     a { color: var(--accent); }
@@ -49,15 +49,23 @@
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     .good { color: var(--good); }
     .empty { padding: 16px; color: var(--muted); }
-    .nav { display: flex; align-items: center; gap: 12px; }
+    .nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 14px; }
     .nav form { margin: 0; }
-    .linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; }
+    .nav a, .nav .linkbtn { text-decoration: none; }
+    .nav-pages { display: flex; gap: 2px; padding: 3px; background: var(--chip); border-radius: 9px; }
+    .nav-pages a { color: var(--muted); padding: 4px 12px; border-radius: 7px; }
+    .nav-pages a:hover { color: var(--text); }
+    .nav-pages a[aria-current] { background: var(--card); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+    .nav-account { display: flex; align-items: center; gap: 14px; padding-left: 14px; border-left: 1px solid var(--line); }
+    .nav-account a, .nav-account .linkbtn { color: var(--muted); }
+    .nav-account a:hover, .nav-account .linkbtn:hover, .nav-account a[aria-current] { color: var(--text); }
+    .nav-user { color: var(--text); font-weight: 500; }
+    .linkbtn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
     .login { max-width: 360px; margin: 10vh auto 0; }
     .login .card { padding: 24px; }
     .login label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 4px; }
     .login input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
     .login button { margin-top: 20px; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-    .nav a[aria-current] { color: var(--text); font-weight: 600; text-decoration: none; }
     .btn { padding: 8px 14px; border-radius: 8px; background: var(--card); color: var(--accent); border: 1px solid var(--line); font: inherit; font-weight: 600; cursor: pointer; }
     .filters input, .filters select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
     .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 24px 0 8px; }
