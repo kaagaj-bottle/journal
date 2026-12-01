@@ -44,7 +44,7 @@
       <thead>
         <tr>
           <th>Person</th>
-          <th>Today</th>
+          <th class="status">Checked in</th>
           <th class="num">Journals today</th>
           {% if is_staff_view %}<th class="num" title="Working days this month, before today, with no check-in (holidays and days off excluded)">Absence ({{ today|date:"M" }})</th>{% endif %}
         </tr>
@@ -56,13 +56,13 @@
             <div class="pname">{{ r.name }}{% if r.is_me %} <span class="muted">(you)</span>{% endif %}</div>
             <div class="muted uname">{{ r.username }}</div>
           </td>
-          <td>
+          <td class="status" data-label="Checked in">
             {% if r.checked_in_at %}
-              <span class="pill pill-in">● Checked in {{ r.checked_in_at|time:"H:i" }}</span>
+              <span class="dot dot-in" title="checked in" role="img" aria-label="checked in"></span>
             {% elif is_day_off %}
               <span class="pill pill-off">Day off</span>
             {% else %}
-              <span class="pill pill-out">○ Not checked in</span>
+              <span class="dot dot-out" title="not checked in yet" role="img" aria-label="not checked in yet"></span>
             {% endif %}
           </td>
           <td class="num" data-label="Journals">
