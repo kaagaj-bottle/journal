@@ -1,5 +1,5 @@
 {% extends "core/base.html" %}
-{% block title %}Absences · {{ name }}{% endblock %}
+{% block title %}absences · {{ name }}{% endblock %}
 {% block content %}
   <header>
     <div>
@@ -25,7 +25,7 @@
             {% elif d.missed %}<span class="pill pill-out">○ Not checked in</span>
             {% else %}<span class="pill pill-in">● Checked in anyway</span>{% endif %}
           </td>
-          <td>{% if d.note %}{{ d.note|linebreaksbr }}{% else %}<span class="muted">No message</span>{% endif %}</td>
+          <td>{% if d.note %}<span class="ugc">{{ d.note|linebreaksbr }}</span>{% else %}<span class="muted">No message</span>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -42,7 +42,7 @@
       <thead><tr><th>Date</th><th>Day</th><th>Message</th></tr></thead>
       <tbody>
         {% for a in later %}
-        <tr><td>{{ a.date|date:"Y-m-d" }}</td><td class="muted">{{ a.date|date:"D" }}</td><td>{{ a.message|linebreaksbr }}</td></tr>
+        <tr><td>{{ a.date|date:"Y-m-d" }}</td><td class="muted">{{ a.date|date:"D" }}</td><td class="ugc">{{ a.message|linebreaksbr }}</td></tr>
         {% endfor %}
       </tbody>
     </table>

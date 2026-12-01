@@ -3,5 +3,5 @@
     <time datetime="{{ entry.date_created|date:'c' }}">{{ entry.date_created|date:"H:i" }}</time>
     {% if show_author %}<span class="author">{{ author }}</span>{% endif %}
   </div>
-  <div class="entry-body">{{ entry.message|urlize|linebreaksbr }}</div>
+  <div class="entry-body ugc">{{ entry.message|urlize|linebreaksbr }}</div>
 </article>

@@ -1,5 +1,5 @@
 {% extends "core/base.html" %}
-{% block title %}Journal · Summary{% endblock %}
+{% block title %}journal · summary{% endblock %}
 {% block content %}
   <header>
     <div>
@@ -25,7 +25,7 @@
       <div class="label">Holidays in {{ today|date:"F" }}</div>
       <div class="value">{{ tiles.holidays }}</div>
       <div class="sub">
-        {% if tiles.next_holiday %}Next: {{ tiles.next_holiday.date|date:"j M" }} · {{ tiles.next_holiday.description }}{% else %}None left this month{% endif %}
+        {% if tiles.next_holiday %}Next: {{ tiles.next_holiday.date|date:"j M" }} · <span class="ugc">{{ tiles.next_holiday.description }}</span>{% else %}None left this month{% endif %}
       </div>
     </div>
   </section>
@@ -72,7 +72,7 @@
             {% if r.last_message %}
             <a href="{% url 'journal' %}?user={{ r.pk }}" title="Open {{ r.name }}'s journal">
               <span class="when{% if r.last_stale %} stale{% endif %}">{{ r.last_when }}</span>
-              · {{ r.last_message|truncatechars:400 }}
+              · <span class="ugc">{{ r.last_message|truncatechars:400 }}</span>
             </a>
             {% else %}
             <span class="muted">No journal entries yet</span>
@@ -97,7 +97,7 @@
         <tr>
           <td>{{ h.date|date:"Y-m-d" }}</td>
           <td class="muted">{{ h.date|date:"D" }}</td>
-          <td>{{ h.description }}</td>
+          <td class="ugc">{{ h.description }}</td>
         </tr>
         {% endfor %}
       </tbody>

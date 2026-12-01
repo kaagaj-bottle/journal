@@ -4,7 +4,7 @@
   {% load static %}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Journal{% endblock %}</title>
+  <title>{% block title %}journal{% endblock %}</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -23,7 +23,11 @@
     body {
       margin: 0; background: var(--bg); color: var(--text);
       font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      text-transform: lowercase;
     }
+    /* the UI is lower case; what people wrote keeps its own case */
+    .ugc, input, textarea { text-transform: none; }
+    select, button { text-transform: inherit; }
     main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 48px; }
     header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
     h1 { font-size: 24px; margin: 0; }
