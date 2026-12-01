@@ -236,10 +236,15 @@ class PasswordChangeTests(TestCase):
 
 class NavRoleTests(TestCase):
     def test_role_badge_only_for_staff_and_admins(self):
-        cases = [
+        cases: list[tuple[User, str | None]] = [
             (User.objects.create_user("reg", password="pw"), None),
             (User.objects.create_user("st", password="pw", is_staff=True), "staff"),
-            (User.objects.create_superuser("su", password="pw"), "staff"),
+            (
+                User.objects.create_user(
+                    "su", password="pw", is_staff=True, is_superuser=True
+                ),
+                "staff",
+            ),
         ]
         for user, role in cases:
             self.client.force_login(user)
