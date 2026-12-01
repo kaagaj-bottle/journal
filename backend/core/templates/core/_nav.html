@@ -1,6 +1,6 @@
 <span class="muted nav">
   <a href="{% url 'dashboard' %}"{% if active == "dashboard" %} aria-current="page"{% endif %}>Summary</a>
-  · <a href="{% url 'journal' %}"{% if active == "journal" %} aria-current="page"{% endif %}>Journal</a>
+  · <a href="{% url 'journal' %}"{% if active == "journal" %} aria-current="page"{% endif %}>My journal</a>
   · {{ user.username }}
   {% if user.is_staff %}· <a href="/admin/">Admin</a>{% endif %}
   · <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn" type="submit">Log out</button></form>

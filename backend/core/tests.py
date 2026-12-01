@@ -1,11 +1,13 @@
-from datetime import timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from core.attendance import working_dates
 from core.models import Absence, CheckIn, Journal
+from project.env import ENV
 
 HX = {"HX-Request": "true"}
 
@@ -101,12 +103,25 @@ class DashboardTests(TestCase):
         self.assertNotContains(r, "Absence")
         self.assertFalse(any(row["absence_days"] for row in r.context["rows"]))
 
-    def test_staff_sees_absences_this_month(self):
+    def test_staff_sees_missed_check_ins_this_month(self):
+        today = timezone.localdate()
+        month_start = today.replace(day=1)
+        User.objects.filter(pk=self.bob.pk).update(
+            date_joined=timezone.now() - timedelta(days=40)
+        )
+        # bob checks in on the first working day of the month (if it's past)
+        expected = working_dates(month_start, today - timedelta(days=1), set())
+        if expected:
+            first = min(expected)
+            CheckIn.objects.create(
+                user=self.bob,
+                date_created=timezone.make_aware(datetime.combine(first, time(12))),
+            )
         self.client.force_login(self.boss)
         r = self.client.get(reverse("dashboard"))
         self.assertContains(r, "Absence (")
         bob = next(row for row in r.context["rows"] if row["username"] == "bob")
-        self.assertEqual(bob["absence_days"], 3)
+        self.assertEqual(bob["absence_days"], max(len(expected) - 1, 0))
 
     def test_today_counts_and_journal_link(self):
         self.client.force_login(self.boss)
@@ -119,3 +134,18 @@ class DashboardTests(TestCase):
         self.assertContains(
             r, f"?user={self.alice.pk}&amp;start={today}&amp;end={today}"
         )
+
+
+class WorkingDatesTests(TestCase):
+    def test_skips_days_off_and_holidays(self):
+        # 2026-12-01 is a Tuesday; one week is 7 days
+        start, end = date(2026, 12, 1), date(2026, 12, 7)
+        days = working_dates(start, end, {date(2026, 12, 2)})
+        self.assertNotIn(date(2026, 12, 2), days)
+        week = {start + timedelta(days=i) for i in range(7)}
+        expected = {
+            d
+            for d in week
+            if d.weekday() not in ENV.weekly_off_days and d != date(2026, 12, 2)
+        }
+        self.assertEqual(days, expected)

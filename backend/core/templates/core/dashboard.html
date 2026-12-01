@@ -39,7 +39,7 @@
           <th>Person</th>
           <th>Today</th>
           <th class="num">Journals today</th>
-          {% if is_staff_view %}<th class="num">Absence ({{ today|date:"M" }})</th>{% endif %}
+          {% if is_staff_view %}<th class="num" title="Working days this month, before today, with no check-in (holidays and days off excluded)">Absence ({{ today|date:"M" }})</th>{% endif %}
         </tr>
       </thead>
       {% for r in rows %}

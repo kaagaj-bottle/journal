@@ -1,16 +1,17 @@
-from datetime import datetime, timedelta
+from collections import defaultdict
+from datetime import date, datetime, timedelta
 from typing import cast
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.db.models import Count, Min, OuterRef, Subquery, Sum
+from django.db.models import Count, Min, OuterRef, Subquery
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
-from core.attendance import count_working_days
+from core.attendance import count_working_days, working_dates
 from core.journal_views import display_names, is_staff, user_tz
-from core.models import Absence, CheckIn, Holiday, Journal
+from core.models import CheckIn, Holiday, Journal
 from project.env import ENV
 
 # a latest journal this many working days old (or older) is flagged as stale
@@ -63,19 +64,6 @@ def dashboard(request: HttpRequest) -> HttpResponse:
             .annotate(n=Count("pk"))
             .values_list("user_id", "n")
         )
-        # absences are private: never queried for regular users
-        absence_month: dict[int, int] = {}
-        if is_staff_view:
-            absence_month = dict(
-                Absence.objects.filter(
-                    date_created__date__gte=month_start,
-                    date_created__date__lt=next_month,
-                )
-                .values("user_id")
-                .annotate(days=Sum("days"))
-                .values_list("user_id", "days")
-            )
-
         month_holidays = list(
             Holiday.objects.filter(date__gte=month_start, date__lt=next_month).order_by(
                 "date"
@@ -84,6 +72,24 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         is_day_off = today.weekday() in ENV.weekly_off_days or any(
             h.date == today for h in month_holidays
         )
+
+        # absence = a working day this month (before today) with no check-in;
+        # private: only computed for staff
+        absence_month: dict[int, int] = {}
+        yesterday = today - timedelta(days=1)
+        if is_staff_view and yesterday >= month_start:
+            month_working = working_dates(
+                month_start, yesterday, {h.date for h in month_holidays}
+            )
+            checked: defaultdict[int, set[date]] = defaultdict(set)
+            for user_id, moment in CheckIn.objects.filter(
+                date_created__date__gte=month_start, date_created__date__lte=yesterday
+            ).values_list("user_id", "date_created"):
+                checked[user_id].add(timezone.localtime(moment).date())
+            for u in users:
+                joined = timezone.localtime(u.date_joined).date()
+                expected = {d for d in month_working if d >= joined}
+                absence_month[u.pk] = len(expected - checked[u.pk])
 
         rows: list[dict[str, object]] = []
         for u in users:

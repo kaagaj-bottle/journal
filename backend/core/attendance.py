@@ -18,6 +18,17 @@ def count_working_days(start: date, end: date) -> int:
     )
 
 
+def working_dates(start: date, end: date, holidays: set[date]) -> set[date]:
+    """Dates from start to end (inclusive) that are neither weekly days off nor holidays."""
+    off_days = ENV.weekly_off_days
+    return {
+        d
+        for i in range((end - start).days + 1)
+        if (d := start + timedelta(days=i)).weekday() not in off_days
+        and d not in holidays
+    }
+
+
 def get_days_to_cover(user: User) -> int:
     """Working days since joining not covered by holidays, check-ins or paid absences."""
     joined = timezone.localdate(user.date_joined)
