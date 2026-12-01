@@ -6,7 +6,6 @@
   <span class="nav-account">
     <span class="nav-user" title="logged in as {{ user.username }}">{{ user.username }}</span>
     <a href="{% url 'password_change' %}"{% if active == "password" %} aria-current="page"{% endif %}>Password</a>
-    {% if user.is_staff %}<a href="/admin/">Admin</a>{% endif %}
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn" type="submit">Log out</button></form>
   </span>
 </nav>
