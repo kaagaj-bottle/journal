@@ -101,8 +101,10 @@ class DashboardTests(TestCase):
         self.assertContains(r, "bob is writing docs")
         self.assertContains(r, "alice is fixing the bug")
         self.assertNotContains(r, "old alice note")  # only the latest one
-        self.assertNotContains(r, "Absence")
+        self.assertNotContains(r, "Absence (")  # no column of everyone's absences
+        self.assertContains(r, "Your absence (")
         self.assertFalse(any(row["absence_days"] for row in r.context["rows"]))
+        self.assertNotContains(r, reverse("absences", args=[self.bob.pk]))
 
     def test_staff_sees_missed_check_ins_this_month(self):
         today = timezone.localdate()
@@ -177,14 +179,18 @@ class AbsencePageTests(TestCase):
         r = self.client.get(reverse("absences", args=[self.alice.pk]))
         self.assertContains(r, "ALICE-AT-DENTIST")
 
-    def test_regular_user_is_refused(self):
+    def test_regular_user_sees_own_absences_only(self):
         self.client.force_login(self.alice)
         r = self.client.get(reverse("absences", args=[self.alice.pk]))
+        self.assertContains(r, "ALICE-AT-DENTIST")
+        r = self.client.get(reverse("absences", args=[self.boss.pk]))
         self.assertEqual(r.status_code, 403)
 
-    def test_dashboard_links_to_absences_for_staff_only(self):
+    def test_dashboard_links_to_own_absences(self):
         url = reverse("absences", args=[self.alice.pk])
         self.client.force_login(self.boss)
         self.assertContains(self.client.get(reverse("dashboard")), url)
         self.client.force_login(self.alice)
-        self.assertNotContains(self.client.get(reverse("dashboard")), url)
+        r = self.client.get(reverse("dashboard"))
+        self.assertContains(r, url)
+        self.assertNotContains(r, reverse("absences", args=[self.boss.pk]))

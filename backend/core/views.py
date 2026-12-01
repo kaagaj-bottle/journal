@@ -31,7 +31,8 @@ def _when(moment: datetime) -> str:
 
 @login_required
 def dashboard(request: HttpRequest) -> HttpResponse:
-    """Everyone sees the whole team; only staff and admins see absences."""
+    """Everyone sees the whole team; staff and admins see everyone's absences,
+    a regular user only their own."""
     viewer = request.user
     assert isinstance(viewer, User)
     is_staff_view = is_staff(viewer)
@@ -74,16 +75,14 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         )
 
         # absence = a working day this month (before today) with no check-in;
-        # private: only computed for staff
-        absence_month: dict[int, int] = {}
-        if is_staff_view:
-            missed = missed_check_ins(
-                users,
-                month_start,
-                today - timedelta(days=1),
-                {h.date for h in month_holidays},
-            )
-            absence_month = {pk: len(days) for pk, days in missed.items()}
+        # private: staff see everyone's, a regular user only their own
+        missed = missed_check_ins(
+            users if is_staff_view else [viewer],
+            month_start,
+            today - timedelta(days=1),
+            {h.date for h in month_holidays},
+        )
+        absence_month = {pk: len(days) for pk, days in missed.items()}
 
         rows: list[dict[str, object]] = []
         for u in users:
@@ -105,7 +104,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
                     "is_me": u.pk == viewer.pk,
                     "checked_in_at": timezone.localtime(first) if first else None,
                     "journals_today": journals_today.get(u.pk, 0),
-                    "absence_days": absence_month.get(u.pk, 0),
+                    "absence_days": absence_month.get(u.pk, 0) if is_staff_view else 0,
                     "last_message": last_message,
                     "last_when": _when(last_at) if last_at else "",
                     "last_stale": stale,
@@ -130,6 +129,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
             "journal_authors": len(journals_today),
             "holidays": len(month_holidays),
             "next_holiday": next((h for h in month_holidays if h.date >= today), None),
+            "my_absence": absence_month.get(viewer.pk, 0),
         }
         upcoming = Holiday.objects.filter(
             date__gte=today, date__lt=today + timedelta(days=60)
@@ -151,10 +151,11 @@ def dashboard(request: HttpRequest) -> HttpResponse:
 
 @login_required
 def absences(request: HttpRequest, pk: int) -> HttpResponse:
-    """Staff only: one person's absences this month, with the messages they left."""
+    """One person's absences this month, with the messages they left.
+    Staff can open anyone's; a regular user only their own."""
     viewer = request.user
     assert isinstance(viewer, User)
-    if not is_staff(viewer):
+    if not is_staff(viewer) and viewer.pk != pk:
         raise PermissionDenied
     person = get_object_or_404(User, pk=pk)
 

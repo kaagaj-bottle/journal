@@ -28,6 +28,13 @@
         {% if tiles.next_holiday %}Next: {{ tiles.next_holiday.date|date:"j M" }} · <span class="ugc">{{ tiles.next_holiday.description }}</span>{% else %}None left this month{% endif %}
       </div>
     </div>
+    {% if not is_staff_view %}
+    <a class="tile tile-link" href="{% url 'absences' user.pk %}">
+      <div class="label">Your absence ({{ today|date:"M" }})</div>
+      <div class="value">{{ tiles.my_absence }}</div>
+      <div class="sub">working day{{ tiles.my_absence|pluralize }} without a check-in</div>
+    </a>
+    {% endif %}
   </section>
 
   <h2>People</h2>
