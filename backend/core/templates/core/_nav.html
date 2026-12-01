@@ -4,7 +4,7 @@
     <a href="{% url 'journal' %}"{% if active == "journal" %} aria-current="page"{% endif %}>My journal</a>
   </span>
   <span class="nav-account">
-    <span class="nav-user" title="logged in as {{ user.username }}">{{ user.username }}</span>
+    <span class="nav-user" title="logged in as {{ user.username }}">{{ user.username }}{% if user.is_staff or user.is_superuser %} <span class="role">staff</span>{% endif %}</span>
     <a href="{% url 'password_change' %}"{% if active == "password" %} aria-current="page"{% endif %}>Password</a>
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn" type="submit">Log out</button></form>
   </span>

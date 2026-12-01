@@ -232,3 +232,19 @@ class PasswordChangeTests(TestCase):
         self.assertContains(r, 'class="error"')
         self.alice.refresh_from_db()
         self.assertTrue(self.alice.check_password("old-pass-123"))
+
+
+class NavRoleTests(TestCase):
+    def test_role_badge_only_for_staff_and_admins(self):
+        cases = [
+            (User.objects.create_user("reg", password="pw"), None),
+            (User.objects.create_user("st", password="pw", is_staff=True), "staff"),
+            (User.objects.create_superuser("su", password="pw"), "staff"),
+        ]
+        for user, role in cases:
+            self.client.force_login(user)
+            r = self.client.get(reverse("dashboard"))
+            if role:
+                self.assertContains(r, f'<span class="role">{role}</span>')
+            else:
+                self.assertNotContains(r, 'class="role"')
