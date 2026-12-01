@@ -1,81 +1,149 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
+from typing import cast
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.db.models import Count, Sum
+from django.db.models import Count, Min, OuterRef, Subquery, Sum
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 
-from core.models import Absence, CheckIn, Holiday, Journal, UserDetail
+from core.attendance import count_working_days
+from core.journal_views import display_names, is_staff, user_tz
+from core.models import Absence, CheckIn, Holiday, Journal
+from project.env import ENV
+
+# a latest journal this many working days old (or older) is flagged as stale
+STALE_WORKING_DAYS = 3
+
+
+def _when(moment: datetime) -> str:
+    """Short label for a past moment, relative to today in the active timezone."""
+    local = timezone.localtime(moment)
+    days_ago = (timezone.localdate() - local.date()).days
+    if days_ago == 0:
+        return local.strftime("%H:%M")
+    if days_ago == 1:
+        return f"Yesterday {local:%H:%M}"
+    return local.strftime("%d %b %H:%M")
 
 
 @login_required
 def dashboard(request: HttpRequest) -> HttpResponse:
-    """Staff and admins see everyone's data; other users only see their own."""
-    assert isinstance(request.user, User)
-    is_staff_view = request.user.is_staff or request.user.is_superuser
-    today = timezone.localdate()
-    month_start = today.replace(day=1)
+    """Everyone sees the whole team; only staff and admins see absences."""
+    viewer = request.user
+    assert isinstance(viewer, User)
+    is_staff_view = is_staff(viewer)
 
-    users = User.objects.filter(is_active=True)
-    check_ins = CheckIn.objects.all()
-    absences = Absence.objects.all()
-    journals = Journal.objects.all()
-    if not is_staff_view:
-        users = users.filter(pk=request.user.pk)
-        check_ins = check_ins.filter(user=request.user)
-        absences = absences.filter(user=request.user)
-        journals = journals.filter(user=request.user)
+    with timezone.override(user_tz(viewer)):
+        today = timezone.localdate()
+        month_start = today.replace(day=1)
+        next_month = (month_start + timedelta(days=32)).replace(day=1)
 
-    names = dict(
-        UserDetail.objects.filter(user__in=users)
-        .exclude(name="")
-        .values_list("user_id", "name")
-    )
-    checked_in_today = set(
-        check_ins.filter(date_created__date=today).values_list("user_id", flat=True)
-    )
-    rows: list[dict[str, object]] = [
-        {
-            "name": names.get(u.pk, u.username),
-            "username": u.username,
-            "check_ins": u.check_in_count,  # type: ignore[attr-defined]
-            "journals": u.journal_count,  # type: ignore[attr-defined]
-            "checked_in_today": u.pk in checked_in_today,
+        latest = Journal.objects.filter(user=OuterRef("pk")).order_by(
+            "-date_created", "-pk"
+        )
+        users = list(
+            User.objects.filter(is_active=True).annotate(
+                last_message=Subquery(latest.values("message")[:1]),
+                last_at=Subquery(latest.values("date_created")[:1]),
+            )
+        )
+        names = display_names(User.objects.filter(pk__in=[u.pk for u in users]))
+
+        checked_in_at = dict(
+            CheckIn.objects.filter(date_created__date=today)
+            .values("user_id")
+            .annotate(first=Min("date_created"))
+            .values_list("user_id", "first")
+        )
+        journals_today = dict(
+            Journal.objects.filter(date_created__date=today)
+            .values("user_id")
+            .annotate(n=Count("pk"))
+            .values_list("user_id", "n")
+        )
+        # absences are private: never queried for regular users
+        absence_month: dict[int, int] = {}
+        if is_staff_view:
+            absence_month = dict(
+                Absence.objects.filter(
+                    date_created__date__gte=month_start,
+                    date_created__date__lt=next_month,
+                )
+                .values("user_id")
+                .annotate(days=Sum("days"))
+                .values_list("user_id", "days")
+            )
+
+        month_holidays = list(
+            Holiday.objects.filter(date__gte=month_start, date__lt=next_month).order_by(
+                "date"
+            )
+        )
+        is_day_off = today.weekday() in ENV.weekly_off_days or any(
+            h.date == today for h in month_holidays
+        )
+
+        rows: list[dict[str, object]] = []
+        for u in users:
+            first = checked_in_at.get(u.pk)
+            last_at = cast("datetime | None", u.last_at)  # type: ignore[attr-defined]
+            last_message = cast("str | None", u.last_message)  # type: ignore[attr-defined]
+            stale = bool(
+                last_at
+                and count_working_days(
+                    timezone.localtime(last_at).date() + timedelta(days=1), today
+                )
+                >= STALE_WORKING_DAYS
+            )
+            rows.append(
+                {
+                    "pk": u.pk,
+                    "name": names.get(u.pk, u.username),
+                    "username": u.username,
+                    "is_me": u.pk == viewer.pk,
+                    "checked_in_at": timezone.localtime(first) if first else None,
+                    "journals_today": journals_today.get(u.pk, 0),
+                    "absence_days": absence_month.get(u.pk, 0),
+                    "last_message": last_message,
+                    "last_when": _when(last_at) if last_at else "",
+                    "last_stale": stale,
+                }
+            )
+        # who needs attention first: not checked in, then by name
+        rows.sort(
+            key=lambda r: (
+                not (r["is_me"] and not is_staff_view),
+                r["checked_in_at"] is not None or is_day_off,
+                str(r["name"]).lower(),
+            )
+        )
+
+        checked_in = len(checked_in_at)
+        tiles = {
+            "users": len(rows),
+            "checked_in": checked_in,
+            "not_yet": max(len(rows) - checked_in, 0),
+            "checked_in_pct": round(100 * checked_in / len(rows)) if rows else 0,
+            "journals": sum(journals_today.values()),
+            "journal_authors": len(journals_today),
+            "holidays": len(month_holidays),
+            "next_holiday": next((h for h in month_holidays if h.date >= today), None),
         }
-        for u in users.annotate(
-            check_in_count=Count("checkin", distinct=True),
-            journal_count=Count("journal", distinct=True),
-        ).order_by("username")
-    ]
+        upcoming = Holiday.objects.filter(
+            date__gte=today, date__lt=today + timedelta(days=60)
+        ).order_by("date")
 
-    totals = {
-        "users": len(rows),
-        "check_ins": check_ins.count(),
-        "check_ins_today": len(checked_in_today),
-        "absence_days": absences.aggregate(Sum("days"))["days__sum"] or 0,
-        "absence_days_month": absences.filter(
-            date_created__date__gte=month_start
-        ).aggregate(Sum("days"))["days__sum"]
-        or 0,
-        "journals": journals.count(),
-        # holidays apply to everyone
-        "holidays": Holiday.objects.count(),
-        "upcoming_holidays": Holiday.objects.filter(date__gte=today).count(),
-    }
-    upcoming = Holiday.objects.filter(
-        date__gte=today, date__lt=today + timedelta(days=60)
-    ).order_by("date")
-
-    return render(
-        request,
-        "core/dashboard.html",
-        {
-            "today": today,
-            "totals": totals,
-            "rows": rows,
-            "upcoming": upcoming,
-            "is_staff_view": is_staff_view,
-        },
-    )
+        return render(
+            request,
+            "core/dashboard.html",
+            {
+                "today": today,
+                "tiles": tiles,
+                "rows": rows,
+                "upcoming": upcoming,
+                "is_staff_view": is_staff_view,
+                "is_day_off": is_day_off,
+            },
+        )

@@ -9,7 +9,6 @@
   <form class="filters" id="filters"
         hx-get="{% url 'journal' %}" hx-target="#timeline" hx-swap="outerHTML" hx-push-url="true"
         hx-trigger="input changed delay:300ms from:#id_q, change, submit">
-    {% if is_staff_view %}
     <label>Person
       <select name="user">
         <option value="all"{% if filters.user == "all" %} selected{% endif %}>Everyone</option>
@@ -18,7 +17,6 @@
         {% endfor %}
       </select>
     </label>
-    {% endif %}
     <label>Search
       <input type="search" id="id_q" name="q" value="{{ filters.q }}" placeholder="Words in entries">
     </label>

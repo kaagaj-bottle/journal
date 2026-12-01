@@ -21,11 +21,11 @@ from core.models import Journal, UserDetail
 PAGE_SIZE = 20
 
 
-def _is_staff(user: User) -> bool:
+def is_staff(user: User) -> bool:
     return user.is_staff or user.is_superuser
 
 
-def _user_tz(user: User) -> str:
+def user_tz(user: User) -> str:
     detail = UserDetail.objects.filter(user=user).first()
     return detail.timezone if detail else timezone.get_current_timezone_name()
 
@@ -37,7 +37,7 @@ def _parse_date(value: str | None) -> date | None:
         return None
 
 
-def _display_names(users: "QuerySet[User]") -> dict[int, str]:
+def display_names(users: "QuerySet[User]") -> dict[int, str]:
     names = dict(
         UserDetail.objects.filter(user__in=users)
         .exclude(name="")
@@ -47,15 +47,14 @@ def _display_names(users: "QuerySet[User]") -> dict[int, str]:
 
 
 def _filters(request: HttpRequest, viewer: User) -> dict[str, object]:
-    """Read filters from the query string, limited to what the viewer may see."""
+    """Read filters from the query string; anyone may read anyone's journal."""
     params: QueryDict = request.GET
     selected = str(viewer.pk)
-    if _is_staff(viewer):
-        wanted = params.get("user", selected)
-        if wanted == "all" or (
-            wanted.isdigit() and User.objects.filter(pk=int(wanted)).exists()
-        ):
-            selected = wanted
+    wanted = params.get("user", selected)
+    if wanted == "all" or (
+        wanted.isdigit() and User.objects.filter(pk=int(wanted)).exists()
+    ):
+        selected = wanted
     return {
         "user": selected,
         "q": params.get("q", "").strip(),
@@ -82,7 +81,7 @@ def _entries(filters: dict[str, object]) -> "QuerySet[Journal]":
 def journal(request: HttpRequest) -> HttpResponse:
     viewer = request.user
     assert isinstance(viewer, User)
-    with timezone.override(_user_tz(viewer)):
+    with timezone.override(user_tz(viewer)):
         filters = _filters(request, viewer)
         paginator = Paginator(_entries(filters), PAGE_SIZE)
         page = paginator.get_page(request.GET.get("page"))
@@ -90,7 +89,7 @@ def journal(request: HttpRequest) -> HttpResponse:
         query.pop("page", None)
         query["user"] = str(filters["user"])
         entries = list(page.object_list)
-        names = _display_names(User.objects.filter(pk__in={e.user_id for e in entries}))
+        names = display_names(User.objects.filter(pk__in={e.user_id for e in entries}))
         context: dict[str, object] = {
             "page": page,
             "entries": [(e, names.get(e.user_id, "")) for e in entries],
@@ -108,13 +107,9 @@ def journal(request: HttpRequest) -> HttpResponse:
             )
             return render(request, template, context)
 
-        staff = _is_staff(viewer)
         users = User.objects.filter(is_active=True).order_by("username")
         context.update(
             filters=filters,
-            is_staff_view=staff,
-            users=sorted(_display_names(users).items(), key=lambda x: x[1].lower())
-            if staff
-            else [],
+            users=sorted(display_names(users).items(), key=lambda x: x[1].lower()),
         )
         return render(request, "core/journal/page.html", context)

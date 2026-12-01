@@ -2,65 +2,88 @@
 {% block title %}Journal · Summary{% endblock %}
 {% block content %}
   <header>
-    <h1>{% if is_staff_view %}Journal summary{% else %}My summary{% endif %}</h1>
+    <div>
+      <h1>{% if is_staff_view %}Journal summary{% else %}Team today{% endif %}</h1>
+      <p class="muted dateline">{{ today|date:"l, j F Y" }}{% if is_day_off %} · day off{% endif %}</p>
+    </div>
     {% include "core/_nav.html" with active="dashboard" %}
   </header>
 
   <section class="tiles">
-    {% if is_staff_view %}
     <div class="tile">
-      <div class="label">Active users</div>
-      <div class="value">{{ totals.users }}</div>
+      <div class="label">Checked in today</div>
+      <div class="value">{{ tiles.checked_in }} <span class="of">/ {{ tiles.users }}</span></div>
+      <div class="bar" role="img" aria-label="{{ tiles.checked_in_pct }}% checked in"><span style="width: {{ tiles.checked_in_pct }}%"></span></div>
+      <div class="sub">{% if tiles.not_yet %}{{ tiles.not_yet }} not yet{% else %}<span class="good">Everyone's in</span>{% endif %}</div>
     </div>
-    {% endif %}
+    <a class="tile tile-link" href="{% url 'journal' %}?user=all&amp;start={{ today|date:'Y-m-d' }}&amp;end={{ today|date:'Y-m-d' }}">
+      <div class="label">Journals today</div>
+      <div class="value">{{ tiles.journals }}</div>
+      <div class="sub">from {{ tiles.journal_authors }} {{ tiles.journal_authors|pluralize:"person,people" }}</div>
+    </a>
     <div class="tile">
-      <div class="label">Check-ins</div>
-      <div class="value">{{ totals.check_ins }}</div>
-      <div class="sub">{{ totals.check_ins_today }} today</div>
-    </div>
-    <div class="tile">
-      <div class="label">Absence days</div>
-      <div class="value">{{ totals.absence_days }}</div>
-      <div class="sub">{{ totals.absence_days_month }} this month</div>
-    </div>
-    <div class="tile">
-      <div class="label">Journals</div>
-      <div class="value">{{ totals.journals }}</div>
-    </div>
-    <div class="tile">
-      <div class="label">Holidays</div>
-      <div class="value">{{ totals.holidays }}</div>
-      <div class="sub">{{ totals.upcoming_holidays }} upcoming</div>
+      <div class="label">Holidays in {{ today|date:"F" }}</div>
+      <div class="value">{{ tiles.holidays }}</div>
+      <div class="sub">
+        {% if tiles.next_holiday %}Next: {{ tiles.next_holiday.date|date:"j M" }} · {{ tiles.next_holiday.description }}{% else %}None left this month{% endif %}
+      </div>
     </div>
   </section>
 
-  <h2>{% if is_staff_view %}Per user{% else %}My activity{% endif %}</h2>
+  <h2>People</h2>
   <div class="card">
     {% if rows %}
-    <table>
+    <table class="people">
       <thead>
         <tr>
-          <th>Name</th>
-          <th>Username</th>
+          <th>Person</th>
           <th>Today</th>
-          <th class="num">Check-ins</th>
-          <th class="num">Journals</th>
+          <th class="num">Journals today</th>
+          {% if is_staff_view %}<th class="num">Absence ({{ today|date:"M" }})</th>{% endif %}
         </tr>
       </thead>
-      <tbody>
-        {% for r in rows %}
+      {% for r in rows %}
+      <tbody class="person">
         <tr>
-          <td>{{ r.name }}</td>
-          <td class="muted">{{ r.username }}</td>
-          <td>{% if r.checked_in_today %}<span class="good">Checked in</span>{% else %}<span class="muted">—</span>{% endif %}</td>
-          <td class="num">{{ r.check_ins }}</td>
-          <td class="num">{{ r.journals }}</td>
+          <td>
+            <div class="pname">{{ r.name }}{% if r.is_me %} <span class="muted">(you)</span>{% endif %}</div>
+            <div class="muted uname">{{ r.username }}</div>
+          </td>
+          <td>
+            {% if r.checked_in_at %}
+              <span class="pill pill-in">● Checked in {{ r.checked_in_at|time:"H:i" }}</span>
+            {% elif is_day_off %}
+              <span class="pill pill-off">Day off</span>
+            {% else %}
+              <span class="pill pill-out">○ Not checked in</span>
+            {% endif %}
+          </td>
+          <td class="num" data-label="Journals">
+            {% if r.journals_today %}
+              <a href="{% url 'journal' %}?user={{ r.pk }}&amp;start={{ today|date:'Y-m-d' }}&amp;end={{ today|date:'Y-m-d' }}" title="Open {{ r.name }}'s journals for today">{{ r.journals_today }} ↗</a>
+            {% else %}<span class="muted">0</span>{% endif %}
+          </td>
+          {% if is_staff_view %}
+          <td class="num" data-label="Absence">{% if r.absence_days %}{{ r.absence_days }}{% else %}<span class="muted">—</span>{% endif %}</td>
+          {% endif %}
         </tr>
-        {% endfor %}
+        <tr class="latest">
+          <td colspan="{% if is_staff_view %}4{% else %}3{% endif %}">
+            {% if r.last_message %}
+            <a href="{% url 'journal' %}?user={{ r.pk }}" title="Open {{ r.name }}'s journal">
+              <span class="when{% if r.last_stale %} stale{% endif %}">{{ r.last_when }}</span>
+              · {{ r.last_message|truncatechars:400 }}
+            </a>
+            {% else %}
+            <span class="muted">No journal entries yet</span>
+            {% endif %}
+          </td>
+        </tr>
       </tbody>
+      {% endfor %}
     </table>
     {% else %}
-    <div class="empty">No data.</div>
+    <div class="empty">No active users.</div>
     {% endif %}
   </div>
 
