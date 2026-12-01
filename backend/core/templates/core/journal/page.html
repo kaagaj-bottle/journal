@@ -1,0 +1,31 @@
+{% extends "core/base.html" %}
+{% block title %}Journal · Entries{% endblock %}
+{% block content %}
+  <header>
+    <h1>Journal</h1>
+    {% include "core/_nav.html" with active="journal" %}
+  </header>
+
+  <form class="filters" id="filters"
+        hx-get="{% url 'journal' %}" hx-target="#timeline" hx-swap="outerHTML" hx-push-url="true"
+        hx-trigger="input changed delay:300ms from:#id_q, change, submit">
+    {% if is_staff_view %}
+    <label>Person
+      <select name="user">
+        <option value="all"{% if filters.user == "all" %} selected{% endif %}>Everyone</option>
+        {% for pk, name in users %}
+        <option value="{{ pk }}"{% if filters.user == pk|stringformat:"s" %} selected{% endif %}>{{ name }}{% if pk == user.pk %} (me){% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <label>Search
+      <input type="search" id="id_q" name="q" value="{{ filters.q }}" placeholder="Words in entries">
+    </label>
+    <label>From <input type="date" name="start" value="{{ filters.start|date:'Y-m-d' }}"></label>
+    <label>To <input type="date" name="end" value="{{ filters.end|date:'Y-m-d' }}"></label>
+    <noscript><button class="btn" type="submit">Filter</button></noscript>
+  </form>
+
+  {% include "core/journal/_timeline.html" %}
+{% endblock %}

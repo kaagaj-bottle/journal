@@ -1,0 +1,9 @@
+{% for entry, author in entries %}
+  {% ifchanged entry.date_created|date:"Y-m-d" %}
+  <h3 class="day">{{ entry.date_created|date:"l, j F Y" }}</h3>
+  {% endifchanged %}
+  {% include "core/journal/_entry.html" %}
+{% endfor %}
+{% if page.has_next %}
+<button class="btn more" hx-get="{% url 'journal' %}?{{ query }}&page={{ page.next_page_number }}" hx-target="this" hx-swap="outerHTML">Load more</button>
+{% endif %}

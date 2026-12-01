@@ -3,11 +3,7 @@
 {% block content %}
   <header>
     <h1>{% if is_staff_view %}Journal summary{% else %}My summary{% endif %}</h1>
-    <span class="muted nav">
-      {{ today|date:"l, j F Y" }} · {{ user.username }}
-      {% if user.is_staff %}· <a href="/admin/">Admin</a>{% endif %}
-      · <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn" type="submit">Log out</button></form>
-    </span>
+    {% include "core/_nav.html" with active="dashboard" %}
   </header>
 
   <section class="tiles">

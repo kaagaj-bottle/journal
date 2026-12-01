@@ -1,0 +1,8 @@
+<section id="timeline" aria-live="polite">
+  <p class="muted count">{{ total }} entr{{ total|pluralize:"y,ies" }}</p>
+  {% if entries %}
+  <div class="entries">{% include "core/journal/_more.html" %}</div>
+  {% else %}
+  <div class="card empty">No entries match.</div>
+  {% endif %}
+</section>

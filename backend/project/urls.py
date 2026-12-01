@@ -19,10 +19,12 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
+from core import journal_views
 from core.views import dashboard
 
 urlpatterns = [
     path("", dashboard, name="dashboard"),
+    path("journal/", journal_views.journal, name="journal"),
     path(
         "login/",
         auth_views.LoginView.as_view(redirect_authenticated_user=True),
