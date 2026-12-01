@@ -1,0 +1,51 @@
+{% extends "core/base.html" %}
+{% block title %}Absences · {{ name }}{% endblock %}
+{% block content %}
+  <header>
+    <div>
+      <h1>{{ name }} · absences</h1>
+      <p class="muted dateline">{{ today|date:"F Y" }} · {{ missed }} working day{{ missed|pluralize }} without a check-in so far</p>
+    </div>
+    {% include "core/_nav.html" with active="" %}
+  </header>
+
+  <p><a href="{% url 'dashboard' %}">← Back to summary</a></p>
+
+  <div class="card">
+    {% if days %}
+    <table>
+      <thead><tr><th>Date</th><th>Day</th><th>Check-in</th><th>Message</th></tr></thead>
+      <tbody>
+        {% for d in days %}
+        <tr>
+          <td>{{ d.date|date:"Y-m-d" }}</td>
+          <td class="muted">{{ d.date|date:"D" }}</td>
+          <td>
+            {% if d.upcoming %}<span class="pill pill-off">Planned</span>
+            {% elif d.missed %}<span class="pill pill-out">○ Not checked in</span>
+            {% else %}<span class="pill pill-in">● Checked in anyway</span>{% endif %}
+          </td>
+          <td>{% if d.note %}{{ d.note|linebreaksbr }}{% else %}<span class="muted">No message</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">No absences this month.</div>
+    {% endif %}
+  </div>
+
+  {% if later %}
+  <h2>Planned after this month</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Date</th><th>Day</th><th>Message</th></tr></thead>
+      <tbody>
+        {% for a in later %}
+        <tr><td>{{ a.date|date:"Y-m-d" }}</td><td class="muted">{{ a.date|date:"D" }}</td><td>{{ a.message|linebreaksbr }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+{% endblock %}

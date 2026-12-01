@@ -36,6 +36,8 @@ class CheckIn(models.Model):
 class Absence(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     days = models.PositiveSmallIntegerField(default=1)
+    # the day the person is away; required for new absences (taken from the message)
+    date = models.DateField(null=True, blank=True)
     date_created = models.DateTimeField(default=timezone.now)
     message = models.TextField(default="", blank=True)
     is_paid = models.BooleanField(default=True)

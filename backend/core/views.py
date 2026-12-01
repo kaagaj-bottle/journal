@@ -1,17 +1,17 @@
-from collections import defaultdict
 from datetime import date, datetime, timedelta
 from typing import cast
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Min, OuterRef, Subquery
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
-from core.attendance import count_working_days, working_dates
+from core.attendance import count_working_days, missed_check_ins
 from core.journal_views import display_names, is_staff, user_tz
-from core.models import CheckIn, Holiday, Journal
+from core.models import Absence, CheckIn, Holiday, Journal
 from project.env import ENV
 
 # a latest journal this many working days old (or older) is flagged as stale
@@ -76,20 +76,14 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         # absence = a working day this month (before today) with no check-in;
         # private: only computed for staff
         absence_month: dict[int, int] = {}
-        yesterday = today - timedelta(days=1)
-        if is_staff_view and yesterday >= month_start:
-            month_working = working_dates(
-                month_start, yesterday, {h.date for h in month_holidays}
+        if is_staff_view:
+            missed = missed_check_ins(
+                users,
+                month_start,
+                today - timedelta(days=1),
+                {h.date for h in month_holidays},
             )
-            checked: defaultdict[int, set[date]] = defaultdict(set)
-            for user_id, moment in CheckIn.objects.filter(
-                date_created__date__gte=month_start, date_created__date__lte=yesterday
-            ).values_list("user_id", "date_created"):
-                checked[user_id].add(timezone.localtime(moment).date())
-            for u in users:
-                joined = timezone.localtime(u.date_joined).date()
-                expected = {d for d in month_working if d >= joined}
-                absence_month[u.pk] = len(expected - checked[u.pk])
+            absence_month = {pk: len(days) for pk, days in missed.items()}
 
         rows: list[dict[str, object]] = []
         for u in users:
@@ -151,5 +145,60 @@ def dashboard(request: HttpRequest) -> HttpResponse:
                 "upcoming": upcoming,
                 "is_staff_view": is_staff_view,
                 "is_day_off": is_day_off,
+            },
+        )
+
+
+@login_required
+def absences(request: HttpRequest, pk: int) -> HttpResponse:
+    """Staff only: one person's absences this month, with the messages they left."""
+    viewer = request.user
+    assert isinstance(viewer, User)
+    if not is_staff(viewer):
+        raise PermissionDenied
+    person = get_object_or_404(User, pk=pk)
+
+    with timezone.override(user_tz(viewer)):
+        today = timezone.localdate()
+        month_start = today.replace(day=1)
+        next_month = (month_start + timedelta(days=32)).replace(day=1)
+        holidays = set(
+            Holiday.objects.filter(
+                date__gte=month_start, date__lt=next_month
+            ).values_list("date", flat=True)
+        )
+        missed = missed_check_ins(
+            [person], month_start, today - timedelta(days=1), holidays
+        )[person.pk]
+        notes: dict[date, Absence] = {
+            a.date: a
+            for a in Absence.objects.filter(
+                user=person, date__gte=month_start, date__lt=next_month
+            ).order_by("date_created")
+            if a.date is not None
+        }
+        days = [
+            {
+                "date": d,
+                "missed": d in missed,
+                "upcoming": d >= today,
+                "note": notes[d].message if d in notes else "",
+            }
+            for d in sorted(missed | set(notes))
+        ]
+        later = Absence.objects.filter(user=person, date__gte=next_month).order_by(
+            "date"
+        )
+
+        return render(
+            request,
+            "core/absences.html",
+            {
+                "person": person,
+                "name": display_names(User.objects.filter(pk=pk))[pk],
+                "today": today,
+                "days": days,
+                "missed": len(missed),
+                "later": later,
             },
         )

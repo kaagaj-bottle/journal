@@ -25,7 +25,7 @@ from discord_bot.commands.holidays import (  # noqa: E402
 from discord_bot.commands.journals import create_journal  # noqa: E402
 from discord_bot.commands.summary import summary  # noqa: E402
 
-from .utils import get_date_from_message  # noqa: E402
+from .utils import get_date_from_message, parse_absence_date  # noqa: E402
 
 EDIT_DELETE_ENABLED_CHANNELS = [
     ENV.CHECK_IN_DISCORD_CHANNEL_ID,
@@ -102,8 +102,22 @@ class MyClient(discord.Client):
                 await check_in.asave()
 
             elif absence_id:
+                absent_on = parse_absence_date(updated_message)
+                if absent_on is None:
+                    # keep the old record; the edit isn't valid
+                    return await after.channel.send(
+                        embed=discord.Embed(
+                            title="❌ Oops!",
+                            description=(
+                                "Edit not saved: the absence needs a date as"
+                                " YY-MM-DD, e.g. `26-12-05`."
+                            ),
+                            color=discord.Color.orange(),
+                        )
+                    )
                 absence = await Absence.objects.aget(id=absence_id)
                 absence.message = updated_message
+                absence.date = absent_on
                 await absence.asave()
 
             elif journal_id:

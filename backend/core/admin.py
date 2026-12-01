@@ -36,6 +36,7 @@ class AbsenceAdmin(DjangoQLSearchMixin, admin.ModelAdmin[Absence]):
         "id",
         "user",
         "message",
+        "date",
         "days",
         "is_paid",
         "date_created",

@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from core.attendance import working_dates
 from core.models import Absence, CheckIn, Journal
+from discord_bot.utils import parse_absence_date
 from project.env import ENV
 
 HX = {"HX-Request": "true"}
@@ -149,3 +150,41 @@ class WorkingDatesTests(TestCase):
             if d.weekday() not in ENV.weekly_off_days and d != date(2026, 12, 2)
         }
         self.assertEqual(days, expected)
+
+
+class AbsenceDateParsingTests(TestCase):
+    def test_accepts_short_and_long_dates(self):
+        self.assertEqual(parse_absence_date("off 26-12-05 dentist"), date(2026, 12, 5))
+        self.assertEqual(parse_absence_date("2026-12-05: sick"), date(2026, 12, 5))
+
+    def test_rejects_missing_or_invalid_dates(self):
+        self.assertIsNone(parse_absence_date("sick today"))
+        self.assertIsNone(parse_absence_date("off 26-13-05"))
+        self.assertIsNone(parse_absence_date("call 555-12-05-99"))
+
+
+class AbsencePageTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.alice = User.objects.create_user("alice", password="pw")
+        cls.boss = User.objects.create_user("boss", password="pw", is_staff=True)
+        Absence.objects.create(
+            user=cls.alice, date=timezone.localdate(), message="ALICE-AT-DENTIST"
+        )
+
+    def test_staff_sees_absence_messages(self):
+        self.client.force_login(self.boss)
+        r = self.client.get(reverse("absences", args=[self.alice.pk]))
+        self.assertContains(r, "ALICE-AT-DENTIST")
+
+    def test_regular_user_is_refused(self):
+        self.client.force_login(self.alice)
+        r = self.client.get(reverse("absences", args=[self.alice.pk]))
+        self.assertEqual(r.status_code, 403)
+
+    def test_dashboard_links_to_absences_for_staff_only(self):
+        url = reverse("absences", args=[self.alice.pk])
+        self.client.force_login(self.boss)
+        self.assertContains(self.client.get(reverse("dashboard")), url)
+        self.client.force_login(self.alice)
+        self.assertNotContains(self.client.get(reverse("dashboard")), url)

@@ -64,7 +64,7 @@
             {% else %}<span class="muted">0</span>{% endif %}
           </td>
           {% if is_staff_view %}
-          <td class="num" data-label="Absence">{% if r.absence_days %}{{ r.absence_days }}{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="num" data-label="Absence"><a href="{% url 'absences' r.pk %}" title="Open {{ r.name }}'s absences">{% if r.absence_days %}{{ r.absence_days }} ↗{% else %}<span class="muted">— ↗</span>{% endif %}</a></td>
           {% endif %}
         </tr>
         <tr class="latest">
